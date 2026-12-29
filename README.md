@@ -50,7 +50,7 @@ Tested on **Windows, PC 1.1.0.0, Patch 35**. Quick Race reads the game data and 
 
 1. Close the game and back up `Documents\NFSTR`. The plugin uses your regular save. Disable any other Quick Race installation and any mod using `Update\Mods`.
 2. Download [NFSTR-Quick-Race.zip](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip). Copy `Scripts` into the folder containing `Need For Speed The Run.exe`. Merge the folders and keep `Win32Game.cfg`.
-3. Already using the same [Ultimate ASI Loader (Win32)](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/tag/v10.1.4)? Skip this step. Otherwise, copy the included `dinput8.dll` and `dinput8.ini` next to the game EXE. If you have a different loader, back it up first. Quick Race needs virtual path support.
+3. Already using Ultimate ASI Loader v10.1.4 (Win32)? Skip this step. Otherwise, download [Ultimate ASI Loader (Win32)](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v10.1.4/Ultimate-ASI-Loader.zip) separately. Place `dinput8.dll` from the loader ZIP and `dinput8.ini` from the Quick Race ZIP next to the game EXE. If you have a different loader, back it up first. Quick Race needs virtual path support.
 4. Start the game normally and select **Quick Race**. Allow about 400 MB of free space for the first launch. Use the arrow keys and **Enter** to select a session. In the garage, **,** and **.** switch car tiers.
 
 Restart the game after editing `Settings.ini` or `Music.ini` in `Scripts\QuickRace`.
@@ -81,7 +81,7 @@ Use an x86 MSVC tools prompt with the Windows SDK. Extract the [Frida GumJS Wind
 powershell -NoProfile -ExecutionPolicy Bypass -File .\ASI\build.ps1 -Gum C:\deps\gumjs -Zlib C:\deps\zlib-1.3.2
 ```
 
-Copy `Scripts` and `dinput8.ini` from `ASI\build` as described above. The loader DLL is included in the release ZIP. Keep `NFSTRQuickRace.asi` and `QuickRace.dat` from the same build together.
+Follow the [installation steps](#install) using `Scripts` and `dinput8.ini` from `ASI\build`. Keep `NFSTRQuickRace.asi` and `QuickRace.dat` from the same build together.
 
 ### Python launcher
 
