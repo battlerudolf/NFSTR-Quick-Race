@@ -2,38 +2,48 @@
 
 [**Download Quick Race**](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip) · [Install](#install) · [Build](#build) · [Report an issue](https://github.com/battlerudolf/NFSTR-Quick-Race/issues)
 
-A **Quick Race** mode for *Need for Speed: The Run* — a game that was never really designed to have one. Pick a car, line up against up to 11 opponents, and race across the United States without the scripted story sequences.
+A **“Quick Race”** mode for *Need for Speed: The Run* — a game that wasn't designed for such a thing at all.
 
-Want a quiet run through the mountains? Leave pursuits off. Want to dodge a roadblock while the mob shoots at you? You can do that too.
+> This is the first version, so there may still be inaccuracies and errors.
 
 ## Features
 
-- **63 original multiplayer sessions and 78 routes**, playable offline.
-- **Gauntlet** picks five different routes at random from across all sessions.
-- **A full garage from the start.** Boss cars, NFS Edition cars and prize wheel rewards are available in Quick Race. No Autolog required.
-- **Randomized opponents.** Rivals get cars from your tier, with randomized body kits and paint. Keep the pack together with **Compact** or give some of them a head start with **Spread**.
-- **Four difficulty settings.** Easy is easy. On Extreme, you'll have to work for that win. Still too easy? Tune the opposition in `Settings.ini`.
-- **Native menus** built around the Challenge Series carousel and parts of a hidden debug menu.
+- **Race across the entire United States**, free from scripted story sequences. The core of the mod is built upon the original **63 multiplayer sessions and 78 routes**.
+- **“Gauntlet” mode.** Five different routes picked completely at random from across all sessions.
+- **Randomized opponents** with randomly selected cars, body kits, and colors. Boss cars, NFS-ED cars, reward cars — no restrictions whatsoever. Opponent vehicles are automatically selected to match the tier of your car.
+- **Up to 11 opponents.** Keep the pack together with **Compact** or give some of them a head start with **Spread**.
+- **Adjustable difficulty.** Easy is easy. Extreme — you'll need to put in some real effort to win. Not enough of a challenge? Make your opponents even tougher by editing `Settings.ini`.
+- **Everything is unlocked from the start** in Quick Race, including the reward cars from the prize wheel. The mod is completely untied from the Autolog trash.
+- **A native UI** based on the Challenge Series carousel and, in part, on a hidden debug menu.
+- **A pursuit system rebuilt from scratch**, featuring three levels of escalation. Police and the mob.
 
-## Pursuits
+## Pursuit System
 
-Choose **Police** or **Mob** independently of race difficulty. I rebuilt the chases around the way they play out in the story, down to how a cop pulls in front of you and hits the brakes, or how a pair of Cayennes move up alongside you to open fire.
+Based on the chases in story mode, this system uses its own scripts and helpers for NPCs to bring police and mafia pursuits to Quick Race, making races more challenging and adding an element of chaos. You can choose **Police** or **Mob** independently of race difficulty.
 
-The roadblock system has over **1,000 locations**. Expect parked cars, moving interceptors, wide formations across divided roads and hybrids where a moving car tries to close the gap you were aiming for. Police vehicles depend on your car's tier. In Tier 4, the region also matters.
+It includes a fully custom roadblock system with **over 1,000 positions** across all locations. Stationary roadblocks, mobile roadblocks, mega-blocks for wide roads, and mixed variants. Cop cars are selected based on your car's tier. Location also comes into play in **Tier 4**.
+
+### Pursuit Escalation Levels
 
 | Escalation | Police at the start | Mob at the start | What to expect |
 |---|---:|---:|---|
 | **Low** | 2 | 2 | No reinforcements, roadblocks or slingshot. |
-| **Moderate** | 3 | 2 | Take out the two cars assigned to you at the start and a reserve pair can join. One roadblock can appear after 30% of the route. |
-| **Intense** | 4 | 3 | Up to five pursuers. Reserves can join without a takedown, eliminated cars can be replaced, and roadblocks have a 30-second cooldown. |
+| **Moderate** | 3 | 2 | Reinforcements can arrive once you take out the two pursuers initially assigned to you. One roadblock can appear at a random location after 30% of the route. |
+| **Intense** | 4 | 3 | Up to **5 pursuers** in total. Reinforcements can arrive without a takedown. Roadblocks are triggered every 30 seconds, whenever possible. Eliminated pursuers can respawn. |
 
-On Moderate and Intense, the **slingshot** lets a pursuer that falls far behind rejoin the chase on a clear stretch of road behind you. Reinforcements arrive up ahead. Both need room, so traffic and the route you take can change where you meet them.
+On Moderate and Intense, the **“slingshot” mechanic** lets a pursuer that falls far behind rejoin the chase on a clear stretch of road behind you. Reinforcements arrive up ahead. Both need room, so traffic and the route you take can change where you meet them.
 
-I put a lot of care into the little things: police chatter, takedown cameras, pursuit formations, the **BUSTED** and **WASTED** sequences, and fixes for some bugs Black Box left behind. I wanted it to feel like a mode that could have shipped with the game.
+## Music Tuner
 
-## Music tuner
+You can customize the soundtrack during races to your liking, using only the music included in the game. You can choose licensed tracks, the story mode BGM (**Rival1**, **Rival2**, **Regular**, **Epic**, **Dramatic**), or both.
 
-Edit `Scripts\QuickRace\Music.ini` to choose between licensed songs and the original story score. Set `ScorePercent` to `0` for licensed music, `100` for the score, or anything in between for a mix. Switch **Rival1**, **Rival2**, **Regular**, **Epic** and **Dramatic** on or off individually. If you turn all five off, you'll get licensed songs only.
+Filter the story mode music in `Scripts\QuickRace\Music.ini`. Set `ScorePercent` to `0` for licensed tracks, `100` for the score, or anything in between for a mix. You can switch each group on or off individually. If you turn all five off, you'll get licensed tracks only.
+
+## Smol detail worth mentioning
+
+Most of the systems have been recreated and ported with care and love. This includes NPC formations and tactics, mob shooting, the **WASTED/BUSTED** mechanics, cop radio chatter, cinematic cameras during pursuer takedowns, fixes for bugs left behind by Black Box, and much more.
+
+I've strived to ensure the experience remains true to the base game. Nevertheless, keep in mind that the original game wasn't designed for this, and don't take things to heart.
 
 ## Install
 
@@ -50,9 +60,13 @@ Restart the game after editing `Settings.ini` or `Music.ini` in `Scripts\QuickRa
 
 ## Known issues
 
+**Random crashes.** I've tried to make the mod as stable as possible, but the game can still crash at unpredictable moments, particularly with five pursuers or on the results screen.
+
 **Resets and retries.** The multiplayer routes have no checkpoints and use their own reset system. You can reset your car as many times as you want while racing. If the police catch you, the mob takes you out or you lose the race, you'll have to restart the current race. You won't have to replay earlier races in the session.
 
-The game can still crash occasionally, particularly with five pursuers or on the results screen. If you can reproduce a crash, [open an issue](https://github.com/battlerudolf/NFSTR-Quick-Race/issues) with the route, car, number of opponents, pursuit settings and what happened just before it crashed. Strange AI behavior and suggestions are welcome too.
+**[Please report any issues you find.](https://github.com/battlerudolf/NFSTR-Quick-Race/issues)** This includes everything: crashes in the same spots, strange AI behavior, and so on. Suggestions for improving the experience are also welcome.
+
+If you can reproduce a crash, please include the route, car, number of opponents, pursuit settings, and what happened just before it crashed.
 
 ## Build
 
