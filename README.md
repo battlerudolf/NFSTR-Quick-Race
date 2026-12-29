@@ -109,6 +109,6 @@ And, of course, **EA Black Box** for making this wonderful, occasionally infuria
 
 ---
 
-Third-party notices are in `LICENSES.txt` in the release ZIP. Development and testing assisted by OpenCode and GPT-6.3 Astra.
+Development and testing assisted by GPT-6.3 Astra.
 
-An unofficial offline mod for owners of *Need for Speed: The Run*. All game assets, music and trademarks belong to their respective owners.
+An unofficial offline mod for *Need for Speed: The Run*. All game assets, music and trademarks belong to their respective owners.
