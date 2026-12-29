@@ -21,10 +21,6 @@ static Path folder(){
     require(n>0&&n<1024,"Cannot locate game.");
     return Path(path).parent_path();
 }
-static void supported(const Path& root){
-    require(sum(bytes(root/L"Need For Speed The Run.exe",128*1024*1024))==build,
-            "This version of Quick Race requires the tested 1.1.0.0 EXE.");
-}
 #ifndef QR_VERIFY
 static DWORD WINAPI run(void* parameter){
     try {
@@ -71,7 +67,6 @@ extern "C" void __cdecl InitializeASI(){
     try {
         report("InitializeASI");
         const auto root=folder(),dir=root/L"Scripts/QuickRace";
-        supported(root);
         Settings ini(dir);
         Package pack(dir,ini.random);
         auto cache=pack.prepare(root,dir);
@@ -92,7 +87,7 @@ int wmain(int argc,wchar_t** argv){
     try{
         require(argc==3,"Expected game and private staging directory.");
         Path root=argv[1],dir=argv[2];
-        supported(root);
+        require(fs::is_regular_file(root/L"Need For Speed The Run.exe"),"Cannot find the game executable.");
         Settings ini(dir);Package pack(dir,ini.random);
         pack.prepare(root,dir);
         Str js=assemble(pack,root,ini);

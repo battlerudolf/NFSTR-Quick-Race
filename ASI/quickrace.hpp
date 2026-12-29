@@ -21,7 +21,6 @@ using Bytes=std::vector<uint8_t>;
 using Str=std::string;
 using U=uint32_t;
 using Hash=std::array<uint8_t,32>;
-constexpr auto build="93f287a6655c80a5cfe445fc5a0816f466b42316ed9433b848a493bf6e90ff87";
 inline void require(bool ok,const char* why){if(!ok)throw std::runtime_error(why);}
 struct File {
     HANDLE h;

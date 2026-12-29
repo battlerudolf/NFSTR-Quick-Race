@@ -2,7 +2,7 @@
 import ctypes,datetime,json,lzma,msvcrt,os,shutil,subprocess,sys,threading,time,uuid,zipfile
 from pathlib import Path
 import frida,psutil
-from overlay import CORE,EXE,EXE_HASH,require,sha,inventory,check_tree,plain,prepare,load_patch
+from overlay import CORE,EXE,require,inventory,check_tree,plain,prepare,load_patch
 from tuning import parse_settings
 from music_config import parse as parse_music
 from burst import wave
@@ -36,8 +36,7 @@ def location(value):
     require(bool(value),'No game path')
     folder=Path(value.strip('"')).expanduser().resolve()
     if folder.name.lower()==EXE.lower():folder=folder.parent
-    require((folder/EXE).is_file() and sha(folder/EXE)==EXE_HASH,
-            'Wrong folder or unsupported EXE. Check GamePath.txt and your version.')
+    require((folder/EXE).is_file(),'Cannot find '+EXE+'. Check the game folder or GamePath.txt.')
     return folder
 
 def assemble(game):

@@ -5,7 +5,7 @@ from contextlib import ExitStack
 
 CORE=Path(__file__).resolve().parent
 EXE='Need For Speed The Run.exe'
-EXE_HASH='93f287a6655c80a5cfe445fc5a0816f466b42316ed9433b848a493bf6e90ff87'
+
 def require(ok,why):
     if not ok:raise RuntimeError(why)
 
@@ -49,7 +49,7 @@ def load_patch():
     return meta,memoryview(data)[4+header:]
 
 def check_game(game,meta):
-    require(sha(game/EXE)==EXE_HASH,'Unsupported EXE. This release requires the tested PC build 1.1.0.0 / Patch 35.')
+    require((game/EXE).is_file(),'Cannot find '+EXE)
     check_tree(plain(game/'Update')/'Patch',meta['stock'])
 
 def reconstruct(game,meta,delta,dest):

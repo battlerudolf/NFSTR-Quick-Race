@@ -46,7 +46,7 @@ I've strived to ensure the experience remains true to the base game. Nevertheles
 
 ## Install
 
-Tested on **Windows, PC 1.1.0.0, Patch 35**. The mod checks the game executable and patch files. It reads the game data and music from your own installation.
+Tested on **Windows, PC 1.1.0.0, Patch 35**. Quick Race reads the game data and music from your installation. It checks the patch files and the game code it uses. Compatibility with every modified executable is not guaranteed.
 
 1. Close the game and back up `Documents\NFSTR`. The plugin uses your regular save. Disable any other Quick Race installation and any mod using `Update\Mods`.
 2. Download [NFSTR-Quick-Race.zip](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip). Copy `Scripts` into the folder containing `Need For Speed The Run.exe`. Merge the folders and keep `Win32Game.cfg`.
