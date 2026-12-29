@@ -61,6 +61,8 @@ Restart the game after editing `Settings.ini` or `Music.ini` in `Scripts\QuickRa
 
 **Random crashes.** I've tried to make the mod as stable as possible, but the game can still crash at unpredictable moments, particularly with five pursuers or on the results screen.
 
+**Compatibility with other mods** (especially cumulative ones) is not confirmed.
+
 **Resets and retries.** The multiplayer routes have no checkpoints and use their own reset system. You can reset your car as many times as you want while racing. If the police catch you, the mob takes you out or you lose the race, you'll have to restart the current race. You won't have to replay earlier races in the session.
 
 **[Please report any issues you find.](https://github.com/battlerudolf/NFSTR-Quick-Race/issues)** This includes everything: crashes in the same spots, strange AI behavior, and so on. Suggestions for improving the experience are also welcome.
@@ -94,8 +96,19 @@ python -m venv Launcher\.venv
 
 Use your own game path. Leave the console open until `RESTORED` appears. After an interrupted session, close the game and run `play.py recover` with the same interpreter. The launcher keeps its settings in `Launcher\build` and session backups in `%LOCALAPPDATA%\NFSTR Quick Race`.
 
+## Special Thanks
+
+- **[denchik777](https://github.com/denchik777imaginarysecond/nfs-therun-frostbite2-tools)** — for *NFS The Run Explorer*, his work on Frostbite 2 archives, EBX editing, and more.
+- **[mRally2](https://github.com/mRally2/The-Run-Tools-Research)** — for his mods and years of research on NFSTR.
+- **[avunit1](https://github.com/avunit1/nfstr/tree/main/resources)** — for collecting and making valuable research materials and game data exports easily accessible.
+- **[BadassBaboon](https://github.com/BadassBaboon/NFS-TheRun-DE)** — for the research and documentation behind *The Run Definitive Edition*.
+- **[DogeDuck](https://github.com/DogeDuck/NFS-The-Run-LAN-Coop-Mode)** — for research into event logic, sublevels, and story mode scripting.
+- **[NicknineTheEagle](https://github.com/NicknineTheEagle/Frostbite-Scripts)** — for his work on Frostbite file formats.
+
+And, of course, **EA Black Box** for making this wonderful, occasionally infuriating game in the first place.
+
 ---
 
-Thanks to [ThirteenAG](https://github.com/ThirteenAG/Ultimate-ASI-Loader) for Ultimate ASI Loader, and to the [Frida](https://frida.re/), [zlib](https://zlib.net/) and [psutil](https://github.com/giampaolo/psutil) projects. Third-party notices are in `LICENSES.txt` in the release ZIP. Development and testing assisted by OpenCode and GPT-6.3 Astra.
+Third-party notices are in `LICENSES.txt` in the release ZIP. Development and testing assisted by OpenCode and GPT-6.3 Astra.
 
 An unofficial offline mod for owners of *Need for Speed: The Run*. All game assets, music and trademarks belong to their respective owners.
