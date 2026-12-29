@@ -1,0 +1,27 @@
+[
+  {
+    "role": "Rival2",
+    "index": 6,
+    "name": "_c4/Sound/Music/Rival_Race_All/MX_RivalRace_2_SongPatch"
+  },
+  {
+    "role": "Rival1",
+    "index": 7,
+    "name": "_c4/Sound/Music/Rival_Race_All/MX_RivalRace_1_SongPatch"
+  },
+  {
+    "role": "Dramatic",
+    "index": 8,
+    "name": "_c4/Sound/Music/Race/Dramatic_Race_All/MX_DramaticRace_2_SongPatch"
+  },
+  {
+    "role": "Regular",
+    "index": 9,
+    "name": "_c4/Sound/Music/Regular_Race_All_V3/MX_RegularRace_All_V3_SongPatch"
+  },
+  {
+    "role": "Epic",
+    "index": 10,
+    "name": "_c4/Sound/Music/Epic_Race_All/MX_EpicRace_All_V2_SongPatch"
+  }
+]
