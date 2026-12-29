@@ -2,7 +2,7 @@
 
 [**Download Quick Race**](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip) · [Install](#install) · [Build](#build) · [Report an issue](https://github.com/battlerudolf/NFSTR-Quick-Race/issues)
 
-A **“Quick Race”** mode for *Need for Speed: The Run* — a game that wasn't designed for such a thing at all. My goal is to add more replayability and fun.
+A **“Quick Race”** mode for *Need for Speed: The Run* — a game that wasn't designed for such a thing at all. Its goal is to add replayability and fun.
 
 
 ## Features
