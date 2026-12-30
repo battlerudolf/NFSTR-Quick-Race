@@ -109,6 +109,6 @@ And, of course, **EA Black Box** for making this wonderful, occasionally infuria
 
 ---
 
-Development and testing assisted by GPT-6.3 Astra.
+Credits to ThirteenAG for Ultimate ASI Loader. Development and testing assisted by GPT-6.3 Astra.
 
 An unofficial offline mod for *Need for Speed: The Run*. All game assets, music and trademarks belong to their respective owners.
