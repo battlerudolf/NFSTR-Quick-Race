@@ -40,7 +40,7 @@ Filter the story mode music in `Scripts\QuickRace\Music.ini`. Set `ScorePercent`
 
 ## Smol detail worth mentioning
 
-Most of the systems have been recreated and ported with care and love. This includes NPC formations and tactics, mob shooting, the **WASTED/BUSTED** mechanics, cop radio chatter, cinematic cameras during pursuer takedowns, fixes for bugs left behind by Black Box, and much more.
+Most of the systems have been recreated and ported with care and love. This includes NPC formations and tactics, mob shooting, the WASTED/BUSTED mechanics, cop radio chatter, cinematic cameras during pursuer takedowns, fixes for bugs left behind by Black Box, and much more.
 
 I've strived to ensure the experience remains true to the base game. Nevertheless, keep in mind that the original game wasn't designed for this, and don't take things to heart.
 
