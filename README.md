@@ -71,7 +71,7 @@ If you can reproduce a crash, please include the route, car, number of opponents
 
 ## Build
 
-For players, the [release ZIP](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip) is ready to install. The steps below build the **32-bit ASI plugin** from source. They write to `build\` and do not install anything, download dependencies, start the game, or access your saves.
+The steps below build the **32-bit ASI plugin** from source. They write to `build\` and do not install anything, download dependencies, start the game, or access your saves.
 
 ### What to review
 
