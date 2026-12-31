@@ -121,7 +121,7 @@ function makePolice(plan,paths,config,api){
   const clock=policeSequence(config,plan);
   const distance=(here,path,arc)=>paths.shortcut?sideDelta(paths,here,path,arc):arc-here.arc;
   let live=null,chosen=null,light='',capturing=false,shapeDraw=null;
-  const emit=(j,event,t)=>{if(!ports[event]||!out(j,ports[event]))return false;send(['police-radio',j,event,t]);return true};
+  const emit=(j,event,t)=>{if(!ports[event]||!out(j,ports[event]))return false;api.voxRecord?.(event,j);send(['police-radio',j,event,t]);return true};
   function overlay(color){
     if(color===light)return;
     if(plan.experiment){
@@ -154,12 +154,12 @@ function makePolice(plan,paths,config,api){
     if(l.boards[0]?.woodPose)send(['wood-gap',t,l.arc,l.gap,l.boards[0][0],l.boards[0].woodPose,live.boards]);
     send(['police-spawn',plan.key,t,s.path,s.from[0],s.end[0],l.kind,l.gap,l.variant,l.band,
       live.team.map(u=>u.j),l.boards.length,live.boards]);
-    clock.commit(t);chosen=null;return true;
+    r.voxNoSite=null;r.voxMissed=null;clock.commit(t);airBegin(r,live);chosen=null;return true;
   }
   function remove(r){
     if(!live||live.removing)return;
     if(api.fleet)police.hide(r);else stop(r);
-    live.removing=true;live.removeAt=r.t;live.retries=0;
+    airEnd(r,live);live.removing=true;live.removeAt=r.t;live.retries=0;
     live.retiring=live.team.map(u=>u.id);
     for(const u of live.team)if(available(r,u.j)){
       cancel(u);retire(r,u.j);
@@ -205,33 +205,54 @@ function makePolice(plan,paths,config,api){
     const leader=cars[0];
     const nearest=Math.min(...cars.filter(u=>u.parked).map(u=>r.gaps[u.j]));
     const delta=here?distance(here,live.site.path,l.first):Infinity;
-    const remaining=here?distance(here,live.site.path,l.last):Infinity;
+    const remaining=here?distance(here,live.site.path,l.last):Infinity;live.voxLine=remaining;
+    live.airLine=delta;live.airAt=t;
+    // A destroyed last vehicle cannot emit the result. Use the same
+    // crossing threshold as the physical detector, without inventing XP.
+    if((!live.entered||!leader)&&remaining< -22){live.airPassed=true;airEnd(r,live);}
     (function roadSpeech(r,live,cars,delta,speed,emit){
-  if(!cars.length||live.outcome||delta<0||!Number.isFinite(delta)||r.down||r.t<r.radioGuard)return;
+  if(!cars.length||live.outcome||delta<0||!Number.isFinite(delta)||r.down||r.t<r.radioGuard||r.radioReply||r.vox?.ch?.answering||voxOccupied(r))return;
   const t=r.t,mover=cars.find(u=>!u.parked),stationary=cars.find(u=>u.parked);
   const moving=live.l.kind==='moving';
   if(live.voice==null){
+    if(r.vox&&!r.vox.failed&&delta>speed*2&&
+       (t<live.t+.5||t<live.voxUntil))return;
     if(delta<Math.max(28,speed*1.35))return;
-    const speaker=moving?mover:stationary||cars[0];
+    const firstTag=moving?'rolling':r.roadRequested?'requestAgain':'request';
+    const eligible=cars.filter(u=>moving?!u.parked:u.parked&&(!r.vox?.ch||r.units.slice(0,5).some(v=>
+      r.vox.ch.local(v)&&r.vox.ch.voice(u.j)===r.vox.ch.voice(v.j)&&r.gaps[v.j]<125)));
+    const speaker=voxPick(r,r.vox?.ch?.deck?.voices(eligible,[firstTag])||eligible);
     if(!speaker)return;
-    if(emit(speaker.j,moving?'rolling':r.roadRequested?'requestAgain':'request',t)===false)return;
+    const ch=r.vox?.ch;
+    const caller=ch&&r.units.slice(0,5).find(u=>ch.local(u)&&ch.voice(u.j)===ch.voice(speaker.j)&&r.gaps[u.j]<90);
+    const approach=!moving&&caller&&r.roadRequested&&speed>24&&ch.draw()<.35;
+    const line=airRoadTag(approach?'approach':firstTag,r,speaker,caller,delta,speed);
+    if(!line||emit(speaker.j,line,t)===false)return;
+    live.voxApproach=line==='approach';
     r.radioReply=null;r.roadBusy=t+3;
     if(!moving)r.roadRequested=true;
-    live.voice=t;
+    r.vox?.ch?.mark();live.voice=t;
     live.caller=speaker.j;
     r.sayAt=Math.max(r.sayAt||0,t+4);
     return;
   }
   if(live.detail||t-live.voice<2||delta<Math.max(24,speed*1.1))return;
-  const other=cars.find(u=>u.j!==live.caller&&(u.j-7)%5!==(live.caller-7)%5);
+  const other=voxPick(r,cars.filter(u=>u.j!==live.caller&&
+      (r.vox?.ch?r.vox.ch.voice(u.j)!==r.vox.ch.voice(live.caller):(u.j-7)%5!==(live.caller-7)%5)));
   const reply=other||cars[0];
-  if(moving||!other){
-    if(delta>105||speed<22||reply.j===10)return;
-    emit(reply.j,'veryClose',t);
+  if(moving||!other||live.voxApproach){
+    if(delta>105||speed<22)return;
+    if(!airRoadTag('veryClose',r,reply,null,delta,speed)||emit(reply.j,'veryClose',t)===false)return;
   }
-  else if(mover)emit(mover.j,'rolling',t);
-  else emit(reply.j,'requestAck',t);
-  live.detail=true;
+  else if(mover){
+    const who=voxPick(r,cars.filter(u=>!u.parked&&u.j!==live.caller&&(!r.vox?.ch||r.vox.ch.voice(u.j)!==r.vox.ch.voice(live.caller))));
+    if(!who||!airRoadTag('rolling',r,who,null,delta,speed)||emit(who.j,'rolling',t)===false)return;
+  }
+  else {
+    const tag=airRoadTag(speed>22&&delta<145&&r.vox?.ch?.draw()<.44?'veryClose':'requestAck',r,reply,null,delta,speed);
+    if(!tag||emit(reply.j,tag,t)===false)return;
+  }
+  r.vox?.ch?.mark();live.detail=true;
   r.roadBusy=t+2.6;
   r.sayAt=Math.max(r.sayAt||0,t+3.5);
 })(r,live,cars,delta,speed,emit);
@@ -262,20 +283,33 @@ function makePolice(plan,paths,config,api){
         police.announce(r,j,live.hit===undefined?'avoid':'break');
         (function roadResult(r,live,cars,result,speed,emit){
   const t=r.t;
-  if(r.down||t<r.radioGuard||speed<12||r.failure||t<(r.roadBusy||0)-.5)return;
+  if(r.down||t<r.radioGuard||speed<12||r.failure||t<(r.roadBusy||0)-.5||r.radioReply||r.vox?.ch?.answering||voxOccupied(r))return;
+  if(live.voxJump||t<live.voxAirUntil||t<live.voxHornUntil)return;
+  r.voxPastPost={t,result,stationary:live.l?.kind==='static'};
   const hit=live.contact;
   // The game's roadblock-contact flag alone never proves who caused
   // damage. A surviving member reports only the observed escape.
   const caller=hit&&cars.find(u=>u.j===hit.j&&u.id===hit.id);
-  const outgoing=result==='broken'&&!r.throughCalled&&caller&&[7,12].includes(caller.j)&&
+  const outgoing=result==='broken'&&!r.throughCalled&&caller&&(!r.vox?.ch||r.vox.ch.draw()<.42)&&(r.vox?.ch?r.vox.ch.voice(caller.j)==='A':[7,12].includes(caller.j))&&
     t-hit.at<=2.4&&r.gaps[caller.j]>=hit.gap+12&&r.relative[caller.j]?.z< -15&&speed>=32;
-  const speaker=outgoing?caller:cars.find(u=>result==='dodged'?![9,10].includes(u.j):speed>=30||![8,10].includes(u.j));
+  if(result==='dodged'&&r.vox?.ch&&!r.vox.ch.busy&&r.voxEmit){
+    const c=cars.find(u=>r.vox.ch.voice(u.j)==='C');
+    if(c&&r.gaps[c.j]<175&&(cars.length===1||r.vox.ch.draw()<.42)){
+      const ch=r.vox.ch;
+      ch.offer('bypass-c',c,['bypass'],10,.4,{range:175,answer:true});
+      if(ch.play(r.voxEmit)){r.roadBusy=t+3;return}
+      ch.cancel('bypass-c');
+    }
+  }
+  const allowed=cars.filter(u=>result==='dodged'?(r.vox?.ch?r.vox.ch.voice(u.j)!=='C':u.j!==9):
+      speed>=30||!('BD'.includes(r.vox?.ch?.voice(u.j)||'ABCDEA'[u.j-7])));
+  const speaker=outgoing?caller:voxPick(r,r.vox?.ch?.deck?.voices(allowed,[result])||allowed);
   if(!speaker||emit(speaker.j,outgoing?'through':result,t)===false)return;
-  if(outgoing)r.throughCalled=true;
+  r.vox?.ch?.mark();if(outgoing)r.throughCalled=true;
   r.radioReply=null;r.roadBusy=t+3;r.sayAt=Math.max(r.sayAt||0,t+4);
 })(r,live,cars,result,speed,emit);
         send(['police-result',t,result,j,U(r.client[j].p,56)]);
-        live.outcome=true;live.response={at:t,result};
+        live.outcome=true;live.response={at:t,result};airEnd(r,live);
       }
     }
     if(!api.fleet)capture(r,nearest,speed,live);
@@ -383,6 +417,9 @@ function makePolice(plan,paths,config,api){
   function choose(r,here,pos,speed){
     if(!clock.ready(r.t,r.progress.pct))return;
     const exp=plan.experiment;
+    if(r.voxMissed&&r.voxMissed.call===clock.call&&r.voxMissed.path===here.path&&here.arc>r.voxMissed.end){
+      r.voxNoSite=r.t;r.voxMissed=null;
+    }
     if(!(speed>=8&&speed<145)){if(exp)postWait(r,'speed',null,speed);return}
     if(exp?postBlocked(r):relayBlocked(r)){if(exp)postWait(r,'camera');return}
     const kind=policeType(config,plan.level,plan.code,clock.call);
@@ -433,7 +470,9 @@ function makePolice(plan,paths,config,api){
         const score=e=>Number(!e.wide)*16+Number(e.shape!==draw.shape)*8+Number(e.rollers!==draw.rollers)*4+e.dir;
         group.sort((a,b)=>score(a)-score(b)||a.s.rank-b.s.rank||a.order-b.order);
         for(const {s,layout:l} of group){
-          if(!postSpace(r,s,pos,w,l.actors,l.boards))continue;
+          if(!postSpace(r,s,pos,w,l.actors,l.boards)){
+            r.voxMissed??={call:clock.call,path:s.path,end:s.end[0]};continue;
+          }
           if(spawn(r,s,l)){
             send(['post-choice',plan.key,r.t,kind,type,s.end[0]]);
             return;
@@ -473,6 +512,7 @@ function makePolice(plan,paths,config,api){
           relayDistance(pos,relayXYZ(c.row))<145))continue;
       if(spawn(r,s,layout))return;
     }
+    if(near.length)r.voxMissed??={call:clock.call,path:near[0].s.path,end:near[0].s.end[0]};
     chosen=null;
   }
   function update(r,pos,heading,speed){
@@ -484,6 +524,7 @@ function makePolice(plan,paths,config,api){
       capture(r,Math.min(r.patrolNear??Infinity,...blocked),speed,shared);
     }
     if(plan.level==='Low')return;
+    if(!live&&sites.length)airPrepare(r,clock,config,plan);
     let here=r.progress&&relayProject(paths.primary||paths,pos,heading,r.progress.m,Math.max(400,r.progress.m*.25));
     if(r.progress&&paths.shortcut)here=shortcutProject(paths,here,pos,heading,r.progress.m);
     if(live){

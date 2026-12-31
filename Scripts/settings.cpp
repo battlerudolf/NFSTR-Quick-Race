@@ -95,7 +95,7 @@ Settings::Settings(const Path& dir){
     require(score.fields.empty()&&rivals.fields.empty(),"Unknown INI key.");
 }
 
-// Mono XAS, in the same order and mix as the Python launcher.
+// Decode and mix the three mono XAS clips from the installed game.
 static std::vector<int> decode(const File& file,U offset,const char* hash){
     Bytes data(22484);file.read(data.data(),U(data.size()),offset);
     require(sum(data)==hash,"The local audio bank does not match Patch 35.");

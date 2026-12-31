@@ -85,7 +85,7 @@ function radioExchange(r,team,say,vo,random){
       reply:reply.j,other:reply.id,answer};
     return true;
   };
-  if(r.down||r.failure||r.lostVisual||r.warn||!r.radioLocal){
+  if(r.failure||r.lostVisual||r.warn||!r.radioLocal){
     r.radioReply=null;return;
   }
   const w=r.radioReply;
@@ -102,24 +102,32 @@ function radioExchange(r,team,say,vo,random){
       return;
     }
   }
-  if(!r.called||!close.length||t<r.sayAt||t<(r.roadBusy||0))return;
+  if(r.down||!r.called||!close.length||t<r.sayAt||t<(r.roadBusy||0)||voxOccupied(r)||r.vox?.ch?.answering)return;
   // Only after actual delivery of a new reserve car (not a recall or a
   // respawn). A surviving team member calls, that particular reserve answers.
-  if(!r.supportCalled&&r.sent){
+  if(!r.supportCalled&&r.sent&&!(r.t<r.eliteUntil)){
     const reserves=r.units.slice(3,5).filter(u=>backup(u)&&u.hold&&r.gaps[u.j]>95&&t>=u.coverAt&&t-u.coverAt<7);
-    const callers=close.filter(u=>u.j===0||u.j===2);
-    if(reserves.length&&callers.length&&ask(choose(callers),'backup',choose(reserves),'respond',5.5)){
+    const callers=close.filter(u=>r.vox?.ch?.admits('backup',u.j));
+    const pairs=callers.flatMap(u=>reserves.filter(v=>r.vox?.ch?.admits('backup',u.j)&&
+      r.vox.ch.admits('respond',v.j)&&r.vox.ch.voice(u.j)!==r.vox.ch.voice(v.j)).map(v=>[u,v]));
+    const pair=choose(pairs);
+    if(pair&&ask(pair[0],'backup',pair[1],'respond',5.5)){
       r.supportCalled=true;return;
     }
   }
-  if(t<(r.nextChat??19)||r.speed<22||close.length<2||t>=r.nextLong||r.reaction&&t-r.reaction.at<.8||
+  if(t<(r.nextChat??19)||r.speed<22||close.length<2||t>=r.nextLong&&t<r.nextLong+3||r.reaction&&t-r.reaction.at<.8||
      r.voice&&t-r.voice.at<1.6||close.some(u=>u.damageReport&&t-u.damageReport.at<3.5))return;
   const candidates=[];
   function option(j,tag,earliest,answers){
-    const u=live(j);
-    if(!u||t<earliest||r.gaps[j]>=65||r.chatUsed?.[tag])return;
-    const valid=answers.filter(([k])=>live(k)&&r.gaps[k]<65&&live(k).id!==u.id);
-    if(valid.length)candidates.push({u,tag,valid});
+    const voices=r.vox?.ch;
+    if(!voices)return;
+    const u=close.find(v=>voices.admits(tag,v.j));
+    if(!u)return;
+    j=u.j;
+    if(t<earliest||r.gaps[j]>=65||r.chatUsed?.[tag])return;
+    const valid=answers.flatMap(([,answer])=>close.filter(v=>voices.admits(answer,v.j)&&
+      voices.voice(v.j)!==voices.voice(j)).map(v=>[v.j,answer])).filter(([k])=>live(k)&&r.gaps[k]<65&&live(k).id!==u.id);
+    candidates.push({u,tag,valid});
   }
   // Slots D A E B C. Never use the same car for both sides. A cinematic
   // car becomes eligible only once it really follows the local driver.
@@ -129,13 +137,29 @@ function radioExchange(r,team,say,vo,random){
   option(3,'pressure',19,[[1,'onIt'],[1,'following']]);
   option(4,'stay',19,[[1,'following'],[3,'copy']]);
   option(4,'push',19,[[1,'onIt'],[3,'copy']]);
-  if(!candidates.length)return;
-  const {u,tag,valid}=choose(candidates);
+  const ch=r.vox?.ch;
+  if(!ch||ch.urgent||r.voxClosing||r.voxEvaded||r.progress?.pct>90||(r.voxTalk||0)>=2)return;
+  const speakers=close.filter(u=>ch.eligible(u,['increase']));
+  if(speakers.length&&!ch.busy&&r.voxEmit&&(!candidates.length||ch.draw()<.5)){
+    const speaker=ch.officer(speakers,['increase'],'pressure');
+    if(speaker){
+      ch.offer('increase',speaker,['increase'],4,.4,{cooldown:42});
+      if(ch.play(r.voxEmit)){
+        r.voxTalk=(r.voxTalk||0)+1;r.nextChat=t+26+ch.draw()*11;return;
+      }
+      ch.cancel('increase');
+    }
+  }
+  if(!candidates.length){r.nextChat=t+4;return}
+  const choices=ch.deck.best(candidates,q=>[ch.deck.key(q.tag,q.u.j)]);
+  const {u,tag,valid}=ch.vary('exchange',choices,q=>q.tag);
+  if(r.voxStreak>=2&&ch.voice(u.j)===r.voxLast&&!valid.length){r.nextChat=t+5;return}
   const fresh=valid.filter(x=>x[1]!==r.lastAnswer);
-  const [k,answer]=choose(fresh.length?fresh:valid);
-  if(ask(u,tag,live(k),answer,5)){
+  const [k,answer]=ch.pick(fresh.length?fresh:valid)||[];
+  if(answer?ask(u,tag,live(k),answer,5):say(u.j,tag)){
+    r.voxTalk=(r.voxTalk||0)+1;
     (r.chatUsed??={})[tag]=true;r.lastAnswer=answer;
-    r.nextChat=t+26+random()*11;
+    r.nextChat=t+26+ch.draw()*11;
   }
 }
 function radioCustody(r,vo,emit){
@@ -146,13 +170,13 @@ function radioCustody(r,vo,emit){
     r.radioReply=null;
     // A's stock Arrest pool also contains pull-over orders in RU. Limit
     // reports to officers with unambiguous after-arrest lines.
-    const options=r.units.filter(u=>present(u)&&r.gaps[u.j]<30&&(
+    const options=r.units.filter(u=>present(u)&&r.gaps[u.j]<30&&(!r.vox?.ch||r.vox.ch.voice(u.j)!=='A')&&(
       (u.j<5&&u.j!==1&&t>=u.safeUntil&&(!u.target||u.target===r.humanId))||
       (u.j>=8&&u.j<=11&&!live?.removing&&live?.team.includes(u)&&(u.parked||u.slide))));
     const a=options.sort((a,b)=>r.gaps[a.j]-r.gaps[b.j])[0];
     if(!a||!emit(a.j,'custody',a.id))return;
     const b=r.units[3];
-    if(a.j!==3&&a.j!==8&&present(b)&&b.id!==a.id&&r.gaps[3]<70)
+    if(a.j!==3&&a.j!==8&&present(b)&&b.id!==a.id&&r.gaps[3]<70&&(!r.vox?.ch||r.vox.ch.voice(3)==='B'&&r.vox.ch.voice(a.j)!=='B'))
       r.radioReply={j:a.j,id:a.id,at:t,event:vo.custody+40,until:t+3.6,other:b.id,answer:'standDown'};
     return;
   }
@@ -160,7 +184,17 @@ function radioCustody(r,vo,emit){
   if(w?.answer!=='standDown'||w.done==null||t<w.done+.3)return;
   r.radioReply=null;
   if(t<=w.until&&present(b)&&b.id===w.other&&r.gaps[3]<85&&r.units[w.j]?.id===w.id)
-    emit(3,'standDown',b.id);
+    {
+      const a=r.units[1],ch=r.vox?.ch;
+      if(ch&&r.voxEmit&&ch.voice(w.j)!=='A'&&ch.voice(1)==='A'&&ch.local(a)&&r.gaps[1]<75&&ch.draw()<.56){
+        const i=radio27Parts.afterArrest.find(i=>voiceClips[i].slot===1);
+        if(r.voxEmit({i,j:1})){
+          r.vox.arrestReply={j:1,i};
+          send(['radio27-call',t,1,i,true,voiceClips[i].en,'stand-down',a.id]);return;
+        }
+      }
+      emit(3,'standDown',b.id);
+    }
 }
 function trafficStart(route,plan,count,mat){
   if(route!==583799871||plan.police||plan.level!=='Intense'||plan.count!==3||![10,11].includes(count))return mat;

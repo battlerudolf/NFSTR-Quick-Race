@@ -34,7 +34,7 @@ Package::Package(const Path& dir,bool random){
     Reader in{raw.data(),RAW_SIZE};
     const U files=in.get<U>(),sourceCount=in.get<U>(),count=in.get<U>(),changeSize=in.get<U>();
     total=in.get<U>();
-    require(files==78&&sourceCount==90&&count<100000&&total==266042730,"Unsupported data.");
+    require(files==78&&sourceCount==QR_SOURCE_COUNT&&count==QR_RUN_COUNT&&total==QR_TARGET_SIZE,"Unsupported data.");
     for(U i=0;i<files;i++){
         Item v;v.name=in.path();v.prefix=in.get<U>();v.length=in.get<U>();
         v.expected=in.get<Hash>();v.stock=in.get<Hash>();items.push_back(v);
@@ -59,11 +59,11 @@ static void verify(const std::vector<Item>& items,const Path& cache){
     for(const auto& item:items){
         auto file=cache/item.name;
         plain(file);
-        require(sha(bytes(file))==item.expected,"Cache mismatch. Close the game and remove only Scripts\\QuickRace\\Cache-67737d8b.");
+        require(sha(bytes(file))==item.expected,"Cache mismatch. Close the game and remove only Scripts\\QuickRace\\Cache-" QR_CACHE_ID ".");
     }
 }
 Path Package::prepare(const Path& root,const Path& dir){
-    const auto patch=root/L"Update"/L"Patch",cache=dir/L"Cache-67737d8b";
+    const auto patch=root/L"Update"/L"Patch",cache=dir/(L"Cache-" QR_CACHE_ID);
     require(!fs::exists(root/L"Update"/L"Mods"),"Another Update\\Mods is active. Close the other mod manager first.");
     for(const auto& item:items)if(item.stock!=Hash{})
         require(sha(bytes(patch/item.name))==item.stock,"Game patch mismatch. Quick Race requires Patch 35.");
@@ -107,7 +107,7 @@ Path Package::prepare(const Path& root,const Path& dir){
         }
         pos+=op.length;
     }
-    require(pos==total&&change==changes.size()&&sum(data)=="67737d8bb19cb3e5cf720a15aef3f1794c5088616de8ed1862a4f14c750bbabe",
+    require(pos==total&&change==changes.size()&&sum(data)==QR_TARGET_HASH,
             "Installed game data did not match Quick Race.");
     auto stage=dir/(L"Building-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64()));
     require(fs::create_directory(stage),"Cannot create the cache. Check folder permissions.");

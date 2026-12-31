@@ -71,30 +71,36 @@ If you can reproduce a crash, please include the route, car, number of opponents
 
 ## Build
 
-Both builds use the race logic in [`Launcher/runtime`](Launcher/runtime) and the tables and patch instructions in [`Launcher/data`](Launcher/data). Run these commands from the repository root on Windows with Python 3.12. The source tree includes the patch recipe; the game files are rebuilt locally.
+For players, the [release ZIP](https://github.com/battlerudolf/NFSTR-Quick-Race/releases/latest/download/NFSTR-Quick-Race.zip) is ready to install. The steps below build the **32-bit ASI plugin** from source. They write to `build\` and do not install anything, download dependencies, start the game, or access your saves.
 
-### ASI plugin
+### What to review
 
-Use an x86 MSVC tools prompt with the Windows SDK. Extract the [Frida GumJS Windows x86 kit](https://github.com/frida/frida/releases/download/17.32.1/frida-gumjs-devkit-17.32.1-windows-x86.tar.xz) and [zlib source](https://github.com/madler/zlib/archive/refs/tags/v1.3.2.zip). Point the two arguments at the folders containing `frida-gumjs.lib` and `zlib.h` respectively.
+| File | What it does |
+|---|---|
+| [Makefile](Makefile) | Lists every compiler and linker command and the files they use. |
+| [Scripts/pack.py](Scripts/pack.py) | Combines the [race scripts](Scripts/runtime), [tables and patch recipe](Scripts/data) into `QuickRace.dat`. Generates `data.h` with the sizes and hashes the plugin checks. |
+| [Scripts/main.cpp](Scripts/main.cpp) and [engine.c](Scripts/engine.c) | Start the plugin and run the JavaScript inside the game using GumJS. |
+| [Scripts/overlay.cpp](Scripts/overlay.cpp) and [settings.cpp](Scripts/settings.cpp) | Rebuild and verify the cache from your game files, map it through the ASI loader, and read the two INI files. |
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\ASI\build.ps1 -Gum C:\deps\gumjs -Zlib C:\deps\zlib-1.3.2
-```
+### Build on Windows
 
-Follow the [installation steps](#install) using `Scripts` and `dinput8.ini` from `ASI\build`. Keep `NFSTRQuickRace.asi` and `QuickRace.dat` from the same build together.
+1. Install Visual Studio Build Tools with **Desktop development with C++** and a Windows SDK. Make sure `python` runs Python 3.12. Only the data packer uses Python, with the standard library only.
+2. Extract these two dependencies under the repository root. Check the paths below to avoid an extra nested directory.
 
-### Python launcher
+   | Dependency | Files to look for |
+   |---|---|
+   | [Frida GumJS 17.32.1, Windows x86](https://github.com/frida/frida/releases/download/17.32.1/frida-gumjs-devkit-17.32.1-windows-x86.tar.xz) | `deps\gumjs\frida-gumjs.h` and `deps\gumjs\frida-gumjs.lib` |
+   | [zlib 1.3.2 source](https://github.com/madler/zlib/archive/refs/tags/v1.3.2.zip) | `deps\zlib-1.3.2\zlib.h` and the C sources alongside it |
 
-The launcher runs the same races without an ASI loader. It temporarily switches to a copy of your profile and restores the original when you exit. Progress from that session stays in the copy.
+3. Open **x86 Native Tools Command Prompt for VS** in the repository root. To preview the build commands without running them, type `nmake /N`. To build, run:
 
-```powershell
-python -m venv Launcher\.venv
-.\Launcher\.venv\Scripts\python.exe -m pip install -r Launcher\requirements.txt
-.\Launcher\.venv\Scripts\python.exe Launcher\build.py
-.\Launcher\.venv\Scripts\python.exe Launcher\build\Core\play.py play "C:\Games\NFSTheRun"
-```
+   ```cmd
+   nmake
+   ```
 
-Use your own game path. Leave the console open until `RESTORED` appears. After an interrupted session, close the game and run `play.py recover` with the same interpreter. The launcher keeps its settings in `Launcher\build` and session backups in `%LOCALAPPDATA%\NFSTR Quick Race`.
+4. Open `build\package`. It contains `Scripts\NFSTRQuickRace.asi`, `Scripts\QuickRace\QuickRace.dat`, both INI files, `dinput8.ini`, and `LICENSES.txt`. Keep the ASI and DAT together. Follow [Install](#install) for the separate Win32 loader.
+
+For a data-only review, `nmake pack` runs just the packer. `nmake verify` builds an optional `build\check.exe`. To test the cache without starting the game, copy `build\package\Scripts\QuickRace` to `build\test`, then run `build\check.exe "C:\Games\NFSTheRun" build\test` with your own game path. It reads the installation and creates a cache in `build\test`.
 
 ## Special Thanks
 

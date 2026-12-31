@@ -119,9 +119,16 @@ function installMob(spec){
   }
   const valid=(item,vt,at=16)=>item&&!item.p.isNull()&&U(item.p,0)===vt&&P(item.p,at).equals(item.d)&&idx(item.d)===item.i;
   function out(j,code){
+    if(code>=17030621&&code<=17030643&&run?.fleet){
+      const owner=j;
+      j=voxWire(run,j,code);
+      if(j<0)return false;
+      if(j!==owner)send(['vox-wire',run.t,owner,j,code]);
+    }
     if(code===ports.hitTest&&run?.cinema.active){run.cinema.block();return false}
     const c=j===0&&run.bus&&((exp&&code>=17030690&&code<=17030736)||[ports.camera,ports.stop,ports.copStart,ports.copStop,ports.copScene,ports.copRed,ports.copBlue,ports.copClear].includes(code))?run.bus:run.client[j];
     if(!valid(c,clientVT(j)))return false;
+    if(run?.fleet&&!voxReserve(run,j,code))return false;
     emit(c.p,code);return true;
   }
   function bind(side,addr,sig,vt){
@@ -654,11 +661,21 @@ function installMob(spec){
     if(e===ports.sceneDone&&run.failure){
       run.doneAt=run.t;send(['mob-scene-done',run.failure,run.t]);return;
     }
-    if(run.fleet&&e>=17032500&&e<17032628){
+    if(run.fleet&&(e===ports.spoken||(e>=17030668&&e<=17030679)||
+        (e>=17032500&&e<17032500+voiceClips.length)))voxRelease(run,j,e,ports.spoken);
+    if(run.fleet&&e>=17032500&&e<17032500+voiceClips.length){
       radio27.receipt(run,j,e-17032500);return;
     }
     if(run.fleet&&e>=17030668&&e<=17030679){
-      radioReceipt(run,j,e);send(['police-spoken',j,run.t,e]);return
+      const owner=run.radioReply?.j;
+      const from=owner!=null&&voxWire(run,owner,e-40)===j?owner:j;
+      radioReceipt(run,from,e);send(['police-spoken',from,run.t,e]);return
+    }
+    if(e===ports.spoken&&run.fleet&&run.voxHorn?.j===j){
+      const horn=run.voxHorn;
+      if(run.t>=horn.at+.12&&run.radioGuard===horn.until)
+        run.radioGuard=Math.min(horn.until,Math.max(horn.at+2.35,run.t+.51));
+      run.voxHorn=null;
     }
     if(e===ports.spoken&&(j>=7||run.fleet)){send(['police-spoken',j,run.t]);return}
     if(e===ports.dead||e===ports.busted){
@@ -875,6 +892,7 @@ function installMob(spec){
     }
     r.setRoad=type=>{for(let j=7;j<=12;j++)bindVehicle(j,type)};
     r.setRoad(fleet.block);
+    radio27.assign(r,cast=>applyVoxCast(r,U,available,cast));
     r.fleet=fleet;
     plan.count=test?0:fleet.count;
     r.clock=rampageClock(true);
@@ -978,24 +996,38 @@ function installMob(spec){
   delete r.down;
   r.radioReply=null;
   r.nextDown=t+12;
-  r.radioGuard=t+3.5;
-  r.sayAt=Math.max(r.sayAt||0,t+4);
+  r.radioGuard=t;r.sayAt=t; // voxPlaying releases on the actual receipt
 })(r,(j,id,gap,tag,speakerId)=>{
       if(!available(r,j)||!vo[tag]||!out(j,vo[tag]))return false;
       send(['patrol-radio',j,tag,t,id,gap,speakerId]);return true;
     });
     function say(j,tag,details){
+      if(airQuiet(r))return false;
+      if(voxOccupied(r)||r.vox?.ch?.answering||r.radioReply||t<r.voxStallUntil&&!['onIt','following','copy','respond'].includes(tag))return false;
+      // These windows apply only to the requesting family. If it is too
+      // early, the main loop can choose an unrelated event on this frame.
+      const gap=tag==='call'?4.5:tag==='long'||tag==='longSolo'?4:
+        tag==='arrest'||tag==='lost'?2:0;
+      if(gap&&r.voxEnd!=null&&t-r.voxEnd<gap)return false;
       if(!r.units[j]?.present||r.units[j].dead||r.units[j].cinematic||!available(r,j))return;
       if(!vo[tag]||!out(j,vo[tag]))return false;
       r.sayAt=t+4;
-      r.radioGuard=t+2.35;
-      send(['patrol-radio',j,tag,t,...(details||[])]);
+      r.radioGuard=t+(tag==='long'?3.1:2.35);
+      if(tag==='arrest'||tag==='call'){
+        r.radioGuard=t+3.85;
+        r.voxHorn={j,at:t,until:r.radioGuard};
+      }
+      if(tag==='call'||tag==='arrest')r.voxOrdered=t;
+      if(tag==='backup')r.voxAsked=t;
+      r.vox?.ch?.mark();r.vox?.ch?.deck?.record(tag,j);send(['patrol-radio',j,tag,t,...(details||[])]);
       return true;
     }
+    r.voxSay=say;
+    r.voxEmit=team27=>out(team27.j,17032100+team27.i);
     radio27.tick(r,team27=>out(team27.j,17032100+team27.i),pos,forward,()=>{
       const rows=qrActorSnapshot(P,U,384);
       if(!rows)return null;
-      return rows.filter(c=>U(c.p,8)===c.id&&((U(c.p,40)===4&&(r.units[4]?.present&&r.gaps[4]<50||r.units[1]?.present&&r.gaps[1]<80))||
+      return rows.filter(c=>U(c.p,8)===c.id&&((U(c.p,40)===4&&r.patrolNear<80)||
         (U(c.p,40)===2&&r.order?.drivers?.has(c.p.toString()))))
         .map(c=>{const vx=c.p.add(56).readFloat(),vz=c.p.add(64).readFloat();
           return {...c,vx,vz,speed:Math.hypot(vx,vz),traffic:U(c.p,40)===4}});
@@ -1034,8 +1066,8 @@ function installMob(spec){
       r.patrolNear=distance;
       const talkers=team.filter(u=>r.radioLocal&&!u.transfer&&!u.request&&u.id&&u.id!==r.humanId&&
         (!u.target||u.target===r.humanId)&&Number.isFinite(r.gaps[u.j])&&available(r,u.j));
-      const warning=talkers.find(u=>[0,3,4].includes(u.j)&&r.gaps[u.j]<30);
-      if(warning&&r.speed<experimentBustSpeed(r.plan)&&!r.warn&&!r.down&&t>=r.sayAt&&say(warning.j,'arrest'))r.warn=true;
+      const warning=voxPick(r,talkers.filter(u=>r.gaps[u.j]<30));
+      if(warning&&!(t<r.voxStallUntil)&&r.speed<experimentBustSpeed(r.plan)&&!r.warn&&!r.down&&t>=r.sayAt&&say(warning.j,'arrest'))r.warn=true;
       if(distance>=55||r.speed>experimentBustSpeed(r.plan)+3)r.warn=false;
       {
       const team=talkers,distance=team.length?r.gaps[team[0].j]:Infinity;
@@ -1059,7 +1091,7 @@ function installMob(spec){
     u.damageReport={id:u.id,at:r.t,from:u.radioHP};
   u.healthId=u.id;u.radioHP=hp;
 })(r,u,relayApi);
-      radioExchange(r,team,say,vo,Math.random);
+      if(!airQuiet(r))radioExchange(r,team,say,vo,Math.random);
       (function patrolSpeech(r,team,distance,rivals,say){
   const t=r.t,near=team[0];
   // Measure separation even when another line owns the channel. The entire
@@ -1071,9 +1103,22 @@ function installMob(spec){
   else if(!prev||prev.id!==near.id||t-prev.last>.5||distance<prev.d-8||distance>prev.d+35)
     r.separation={at:t,last:t,start:distance,d:distance,id:near.id};
   else {prev.last=t;prev.d=distance}
-  if(!near||!Number.isFinite(distance)||t<r.sayAt||r.down||r.radioReply)return;
+  if(!near||!Number.isFinite(distance)||t<r.sayAt||r.down||r.radioReply||r.vox?.ch?.answering||voxOccupied(r))return;
   if(!r.called){
-    if(distance<150&&say(near.j,rivals>0?'beginGroup':'beginSingle')){
+    const starter=voxPick(r,team.filter(u=>r.gaps[u.j]<90))||near;
+    if(distance>=150)return;
+    const intro=r.vox?.ch?.draw()??1;
+    if(intro<.31&&r.vox?.ch){
+      r.called=true;
+      const ch=r.vox.ch;
+      ch.offer('wanted',starter,['known','newContact'],10,.6,{range:155});
+      if(ch.play(r.voxEmit)){r.nextCall=t+7;return}
+      ch.cancel('wanted');r.called=false;
+    }
+    const introTag=rivals>0&&r.voxPack>=1&&t-r.voxPackAt<1&&intro>=.55?'beginGroup':'beginSingle';
+    const ready=team.filter(u=>r.gaps[u.j]<90);
+    const officer=voxPick(r,r.vox?.ch?.deck?.voices(ready,[introTag])||ready)||starter;
+    if(say(officer.j,introTag)){
       r.called=true;
       r.nextCall=t+7;
     }
@@ -1088,10 +1133,33 @@ function installMob(spec){
   }
   const q=r.separation;
   if(q&&t-q.at>=1.15&&distance>=100&&distance-q.start>=18&&t>=(r.nextGap||0)){
-    const candidates=team.filter(u=>u.j<=2&&r.gaps[u.j]<200).sort((a,b)=>a.j-b.j);
+    const candidates=team.filter(u=>'ADE'.includes(r.vox.ch.voice(u.j))&&r.gaps[u.j]<200).sort((a,b)=>a.j-b.j);
+    if(r.voxWithdrawn)return;
+    if(r.progress?.pct>95&&!r.voxEvaded&&r.vox?.ch){
+      const a=candidates.find(u=>r.vox.ch.voice(u.j)==='A');
+      const ch=r.vox.ch;
+      const other=candidates.find(u=>r.vox.ch.voice(u.j)!=='A');
+      const b=team.find(u=>r.vox.ch.voice(u.j)==='B'&&r.gaps[u.j]<215);
+      if(other&&b&&(!a||ch.draw()<.45)&&say(other.j,ch.voice(other.j)==='D'?'tooFast':'reportFast')){
+        const end=ch.pick([b,...(a?[a]:[])]);
+        ch.offer('end-search',end,[end===a?'endSearch':'cancelled'],11,5.3,{range:265,
+          test:()=>r.progress?.pct>95&&r.gaps[end.j]>90&&r.relative[end.j]?.z< -60});
+        r.voxEvaded=true;r.nextGap=t+35;r.separation=null;return;
+      }
+      if(a){
+        ch.offer('evaded',a,['evaded'],11,.5,{range:200,protected:true,test:()=>r.progress?.pct>95&&!r.voxWithdrawn});
+        if(ch.play(r.voxEmit)){
+          r.voxEvaded=true;r.nextGap=t+35;r.separation=null;return;
+        }
+        ch.cancel('evaded');
+      }
+    }
+    const choices=r.vox?.ch?.deck?.voices(candidates,['pullingAway','tooFast','escaping','reportFast']);
+    const first=voxPick(r,choices?.length?choices:candidates);if(first)candidates.unshift(...candidates.splice(candidates.indexOf(first),1));
     for(const u of candidates){
-      const tags=u.j===0?['pullingAway','tooFast']:u.j===1?['escaping']:['reportFast'];
-      const tag=tags.find(k=>!r.gapLines?.[k]);
+      const who=r.vox.ch.voice(u.j),tags=who==='D'?['pullingAway','tooFast']:who==='A'?['escaping']:['reportFast'];
+      const eligible=tags.filter(k=>!r.gapLines?.[k]);
+      const tag=voxPick(r,r.vox?.ch?.deck?.best(eligible,k=>[r.vox.ch.deck.key(k,u.j)])||eligible);
       if(tag&&say(u.j,tag,[u.id,q.start,distance,t-q.at])){
         (r.gapLines??={})[tag]=true;r.nextGap=t+35;r.radioGuard=t+2.5;
         r.separation=null;return;
@@ -1099,41 +1167,47 @@ function installMob(spec){
     }
   }
   if(!r.lostVisual&&distance>180){
-    if(t>=(r.nextLost||0)&&say(near.j,'lost')){r.lostVisual=true;r.nextLost=t+20}
+    if(t>=(r.nextLost||0)&&!r.vox?.ch?.has('losing')&&say(near.j,'lost')){r.lostVisual=true;r.nextLost=t+20}
     return;
   }
   if(r.lostVisual){
-    if(distance<95&&say(near.j,'regain'))r.lostVisual=false;
+    if(distance<95&&!r.vox?.ch?.has('regained')&&say(near.j,'regain'))r.lostVisual=false;
     return;
   }
   const alert=r.reaction;
   if(alert&&alert.id===r.humanId&&t-alert.at<=.65&&t>=(r.nextMotion||0)){
     const spin=alert.tag==='spin';
     const audience=team.filter(u=>r.gaps[u.j]<58);
-    const officer=audience.find(u=>{
+    const possible=audience.filter(u=>{
       const q=r.relative[u.j];
-      if(spin)return [0,3,4].includes(u.j)&&audience.length>=2;
-      return u.j!==4&&q?.z< -4&&q.dot>.8&&Math.abs(q.x)<9&&r.speed>=10&&r.speed<=alert.to+2;
+      if(spin)return 'DBC'.includes(r.vox.ch.voice(u.j))&&audience.length>=2;
+      return r.vox.ch.voice(u.j)!=='C'&&q?.z< -4&&q.dot>.8&&Math.abs(q.x)<9&&r.speed>=10&&r.speed<=alert.to+2;
     });
+    const officer=voxPick(r,r.vox?.ch?.deck?.voices(possible,[alert.tag])||possible);
     if(officer&&say(officer.j,alert.tag,[alert.id,alert.from,alert.to,alert.dot])){
       r.nextMotion=t+(spin?30:22);r.reaction=null;return;
     }
   }
-  if(t>=r.nextLong&&distance<100){
+  if(t>=r.nextLong&&distance<100&&r.speed>=12&&(r.voxEnd==null||t-r.voxEnd>=4)){
     const group=team.some(u=>u!==near&&r.gaps[u.j]<35);
-    const speaker=group&&near.j===4?team.find(u=>u.j!==4&&r.gaps[u.j]<35):near;
-    if(speaker&&say(speaker.j,group?'long':'longSolo'))r.nextLong=t+90;
-    return;
+    const tag=group?'long':'longSolo',ch=r.vox?.ch;
+    const willing=team.filter(u=>(group||ch?.voice(u.j)!=='D'||r.speed>=30)&&r.gaps[u.j]<(group?35:100)&&(!ch||ch.admits(tag,u.j)));
+    const speaker=voxPick(r,ch?.deck?.voices(willing,[tag])||willing);
+    if(speaker&&!ch?.urgent&&!(r.voice&&t-r.voice.at<1.6)&&!(r.progress?.pct>90)&&say(speaker.j,tag)){
+      r.nextLong=t+90;return;
+    }
+    r.nextLong=t+(speaker?5:21);
   }
   const a=r.voice;
-  if(a&&t-a.at<1.6&&team.some(u=>u.j===a.j)&&r.gaps[a.j]<65){
+  if(a&&!r.vox?.ch?.has('side-push')&&!r.vox?.ch?.has('front-brake')&&t-a.at<1.6&&team.some(u=>u.j===a.j)&&r.gaps[a.j]<65){
     r.voice=null;
     // The trigger is OnTacticStarted. Never predict a hit or a successful PIT.
-    const repeated=t<(r.lastTactic?.[a.tag]??-Infinity)+12;
+    const repeated=t<(r.lastTactic?.[a.tag]??-Infinity)+(a.tag==='ram'?30.1:20.1);
     // Both AttackBegin and the D/E AttackRam pools can mention specific
     // manoeuvres. No ram call on BrakeCheck, no frontal-ram call on SideRam.
-    const tag=a.tag==='ram'&&(repeated||[0,2,3].includes(a.j))?'attackBegin':a.tag;
-    if(tag==='brake'&&(repeated||a.j===2))return;
+    const who=r.vox.ch.voice(a.j);
+    const tag=a.tag==='ram'&&(repeated||'DEB'.includes(who))?'attackBegin':a.tag;
+    if(tag==='brake'&&(repeated||who==='E'))return;
     if((!a.id||team.some(u=>u.j===a.j&&u.id===a.id))&&
        (tag!=='attackBegin'||t>=(r.nextAttackBegin||0))&&say(a.j,tag)){
       (r.lastTactic??={})[tag]=t;
@@ -1141,8 +1215,12 @@ function installMob(spec){
       return;
     }
   }
-  const horn=team.find(u=>(u.j===1||u.j===2)&&r.gaps[u.j]<45);
-  if(t>=r.nextCall&&horn&&r.speed>12&&say(horn.j,'call'))r.nextCall=t+32;
+  const horns=team.filter(u=>r.gaps[u.j]<36);
+  const canCall=t>=r.nextCall&&r.speed>12&&(!r.voxEnd||t-r.voxEnd>=4.5);
+  const availableHorns=horns.filter(u=>r.vox?.ch?.voice(u.j)!==r.voxHornLast);
+  const eligibleHorns=availableHorns.length?availableHorns:horns;
+  const horn=canCall&&voxPick(r,r.vox?.ch?.deck?.voices(eligibleHorns,['call'])||eligibleHorns);
+  if(horn&&say(horn.j,'call')){r.voxHornLast=r.vox?.ch?.voice(horn.j);r.nextCall=t+32;}
 })(r,team,distance,options.count,say);
       }
     }
@@ -1162,7 +1240,7 @@ function installMob(spec){
     if((r.fleet||plan.level!=='Low')&&spec.copTest!=='sweep')
       policeFeedback??=makePoliceFeedback(['pass','ram','catalog'].includes(spec.copTest)||!!spec.patrol?.lab);
     if(r.fleet)policeFeedback?.reset();
-    r.police=makePolice(plan,r.blockPaths,spec.police,{
+    r.police=makePolice(plan,r.blockPaths,spec.police,{voxRecord:(tag,j)=>r.vox?.ch?.deck?.record(tag,j),
       available,deploy,actors,seek,cancel,retire,out,ports,police,fail,U,fixture:spec.copTest,feedback:policeFeedback,
       fleet:r.fleet,preview:spec.patrol?.lab
     });
@@ -1185,6 +1263,7 @@ function installMob(spec){
     send(['mob-grid',l.key,l.server.length,l.client.length,l.cars.length]);
   }
   function finish(r){
+    if(r?.fleet)airEnd(r,r.airPost);
     r.live=false;
     r.police?.stop(r);
     r.blocks?.stop();
@@ -1274,6 +1353,7 @@ function installMob(spec){
       if(!run.failure)return;
     }
     if(run.failure){
+      if(run.fleet)airEnd(run,run.airPost);
       if(run.fleet&&!radio27.custody(run,(j,i)=>available(run,j)&&out(j,17032100+i)))radioCustody(run,spec.patrol.ports,(j,tag,id)=>{
         const code=spec.patrol.ports[tag];
         if(!code||!available(run,j)||!out(j,code))return false;
