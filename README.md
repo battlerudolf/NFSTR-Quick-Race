@@ -65,6 +65,8 @@ Restart the game after editing `Settings.ini` or `Music.ini` in `Scripts\QuickRa
 
 **Resets and retries.** The multiplayer routes have no checkpoints and use their own reset system. You can reset your car as many times as you want while racing. If the police catch you, the mob takes you out or you lose the race, you'll have to restart the current race. You won't have to replay earlier races in the session.
 
+**Compatibility with languages other than English is not confirmed.** The mod has no other localizations besides English.
+
 **[Please report any issues you find.](https://github.com/battlerudolf/NFSTR-Quick-Race/issues)** This includes everything: crashes in the same spots, strange AI behavior, and so on. Suggestions for improving the experience are also welcome.
 
 If you can reproduce a crash, please include the route, car, number of opponents, pursuit settings, and what happened just before it crashed.
