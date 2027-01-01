@@ -27,7 +27,7 @@ It includes a fully custom roadblock system with **over 1,000 positions** across
 | Escalation | Police at the start | Mob at the start | What to expect |
 |---|---:|---:|---|
 | **Low** | 2 | 2 | No reinforcements, roadblocks or slingshot. |
-| **Moderate** | 3 | 2 | Reinforcements can arrive once you take out initial pursuers. One roadblock can appear at a random location after 30% of the route. |
+| **Moderate** | 3 | 2 | Reinforcements arrive once you take out the initial pursuers. One roadblock can appear at a random location after 30% of the route. |
 | **Intense** | 4 | 3 | Up to **5 pursuers** in total. Reinforcements always arrive. Roadblocks are triggered every 30 seconds, whenever possible. Eliminated pursuers can respawn. |
 
 On Moderate and Intense, the **“slingshot” mechanic** lets a pursuer that falls far behind rejoin the chase on a clear stretch of road behind you. Reinforcements arrive up ahead. Both need room, so traffic and the route you take can change where you meet them.
