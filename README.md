@@ -20,7 +20,7 @@ A **“Quick Race”** mode for *Need for Speed: The Run* — a game that wasn't
 
 Based on the chases in story mode, this system uses its own scripts and helpers for NPCs to bring police and mafia pursuits to Quick Race, making races more challenging and adding an element of chaos. You can choose **Police** or **Mob** independently of race difficulty.
 
-It includes a fully custom roadblock system with **over 1,000 positions** across all locations. Stationary roadblocks, mobile roadblocks, mega-blocks for wide roads, and mixed variants. Cop cars are selected based on your car's tier. Location also comes into play in **Tier 4 and 5**.
+It includes a fully custom roadblock system with **over 1,000 positions** across all locations. Stationary roadblocks, mobile roadblocks, mega-blocks for wide roads, and mixed variants. Cop cars are selected based on your car's tier. Locations also influence the choice of cop cars on Tier 4 and 5.
 
 ### Pursuit Escalation Levels
 
