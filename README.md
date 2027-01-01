@@ -10,7 +10,7 @@ A **“Quick Race”** mode for *Need for Speed: The Run* — a game that wasn't
 - **Race across the entire United States**, free from scripted story sequences. The core of the mod is built upon the original **63 multiplayer sessions and 78 routes**.
 - **“Gauntlet” mode.** Five different routes picked completely at random from across all sessions.
 - **Randomized opponents** with randomly selected cars, body kits, and colors. Boss cars, NFS-ED cars, reward cars — no restrictions whatsoever. Opponent vehicles are automatically selected to match the tier of your car.
-- **Up to 11 opponents.** Keep the pack together with **Compact** or give some of them a head start with **Spread**.
+- **Up to 11 opponents with customizable starting grid.** Keep the pack together with **Compact** or give some of them a head start with **Spread**.
 - **Adjustable difficulty.** Easy is easy. Extreme — you'll need to put in some real effort to win. Not enough of a challenge? Make your opponents even tougher by editing `Settings.ini`.
 - **Everything is unlocked from the start** in Quick Race, including the reward cars from the prize wheel. The mod is completely untied from the Autolog trash.
 - **A native UI** based on the Challenge Series carousel and, in part, on a hidden debug menu.
